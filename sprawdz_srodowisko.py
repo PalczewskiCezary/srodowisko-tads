@@ -11,7 +11,7 @@ def wersja_polecenia(polecenie):
     if shutil.which(polecenie[0]) is None:
         return None
     
-    wynik = subprocess.run(polecenie, capture_output=True, text=True)
+    wynik = subprocess.run(polecenie, capture_output=True, text=True, check=False)
     tresc = (wynik.stdout + wynik.stderr).strip().splitlines()
     return tresc[0] if tresc else ""
 

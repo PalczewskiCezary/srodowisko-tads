@@ -8,7 +8,7 @@ def index():
     return "<p>Panel wskaźników</p>"
 
 @panel_bp.route("/kpi")
-def kpi_html():
+def kpi():
     region = request.args.get("region")
     sciezka = current_app.config["SCIEZKA_DANYCH"]
     regiony = dostepne_regiony(sciezka)   

@@ -4,7 +4,7 @@ from .services import dostepne_regiony, policz_wskazniki
 api_bp = Blueprint('api', __name__)
 
 @api_bp.route("/kpi")
-def kpi_json():
+def kpi():
     region = request.args.get("region")
     sciezka = current_app.config["SCIEZKA_DANYCH"]
     regiony = dostepne_regiony(sciezka)

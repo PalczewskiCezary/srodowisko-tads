@@ -7,7 +7,7 @@ SCIEZKA_DANYCH = "dane/zamowienia.csv"
 def kpi_html():
     region = request.args.get("region")
     regiony = dostepne_regiony(SCIEZKA_DANYCH)
-    if region not in regiony:
+    if region is not None and region not in regiony:
         abort(404, description=f"Nieznany region: {region}")
     wyniki = policz_wskazniki(SCIEZKA_DANYCH, region)
     return f"<h1>Wskaźniki: {region}</h1><p>Marża: {wyniki['marza']:.2%}</p>"
@@ -16,7 +16,7 @@ def kpi_json():
     region = request.args.get("region")
     
     regiony = dostepne_regiony(SCIEZKA_DANYCH)
-    if region not in regiony:
+    if region is not None and region not in regiony:
         abort(404, description=f"Nieznany region: {region}")
         
     wyniki = policz_wskazniki(SCIEZKA_DANYCH, region)

@@ -3,6 +3,9 @@ from services import dostepne_regiony, policz_wskazniki
 
 app = Flask(__name__)
 SCIEZKA_DANYCH = "dane/zamowienia.csv"
+@app.route("/")
+def index():
+    return "<p>Panel wskaźników</p>"
 @app.route("/kpi")
 def kpi_html():
     region = request.args.get("region")

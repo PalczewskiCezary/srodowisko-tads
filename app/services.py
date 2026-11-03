@@ -1,5 +1,5 @@
 import csv
-
+lista_RAPORTY = []
 def wczytaj_zamowienia(sciezka):
     dane = []
     with open(sciezka, encoding="utf-8", newline="") as plik:
@@ -35,3 +35,9 @@ def policz_wskazniki(sciezka, region=None):
         "koszt": koszt,
         "marza": marza
     }
+
+def zapisz_raport(rok, region):
+    lista_RAPORTY.append({"rok": rok, "region": region})
+
+def raporty_roku(rok):
+    return [r for r in lista_RAPORTY if r["rok"] == rok]

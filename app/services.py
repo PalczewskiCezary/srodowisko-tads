@@ -41,3 +41,8 @@ def zapisz_raport(rok, region):
 
 def raporty_roku(rok):
     return [r for r in lista_RAPORTY if r["rok"] == rok]
+
+def zestawienie_regionow(sciezka):
+    regiony = dostepne_regiony(sciezka)
+    wyniki = [policz_wskazniki(sciezka, r) for r in sorted(regiony)]
+    return wyniki

@@ -1,22 +1,24 @@
 from flask import Blueprint, flash, request, abort, current_app, render_template, redirect, url_for
-from .services import dostepne_regiony, policz_wskazniki, zestawienie_regionow, zapisz_raport, raporty_roku, wykaz_raportow, wczytaj_zbior
+from .services import dostepne_regiony, policz_wskazniki, zestawienie_regionow, zapisz_raport, raporty_roku, wykaz_raportow, wczytaj_zbior, raport_dostepny
 from .forms import FiltrForm, RaportForm, ZbiorForm
 import datetime
 from .forms import FiltrForm, RaportForm
 from werkzeug.utils import secure_filename
+from .decorators import rola_wymagana
+from flask_login import current_user, login_required
 
 ROK_DOMYSLNY = 2026
 panel_bp = Blueprint('panel', __name__)
 
-@panel_bp.route("/")
+@panel_bp.get("/")
 def index():
-    return "<p>Panel wskaźników</p>"
+    return render_template("index.html")
 
 @panel_bp.get("/kpi")
+@login_required
 def kpi():
-    sciezka = current_app.config["SCIEZKA_DANYCH"]
     formularz = FiltrForm(request.args)
-    regiony = dostepne_regiony(sciezka)
+    regiony = dostepne_regiony()
     formularz.region.choices = [("", "wszystkie")] + [(r, r) for r in regiony]
 
     region = rok = None
@@ -26,57 +28,75 @@ def kpi():
     else:
         flash("Kryteria zawężenia zostały pominięte", "warning")
 
-    w = policz_wskazniki(sciezka, region, rok)
+    w = policz_wskazniki(region, rok)
     return render_template(
         "panel.html",
         formularz=formularz,
         wskazniki=w,
-        zestawienie=zestawienie_regionow(sciezka),
+        zestawienie=zestawienie_regionow(),
         dzisiaj=datetime.date.today(),
     )
 
 @panel_bp.route("/regiony/<region:kod>")
+@login_required
 def region(kod):
-    sciezka = current_app.config["SCIEZKA_DANYCH"]
-    regiony = dostepne_regiony(sciezka)
-    
+    regiony = dostepne_regiony()
+
     if kod not in regiony:
         abort(404, description=f"Nieznany region: {kod}")
-        
-    wyniki = policz_wskazniki(sciezka, kod)
-    zestawienie = zestawienie_regionow(sciezka)
-    return render_template("panel.html", wskazniki=wyniki, zestawienie=zestawienie, dzisiaj=datetime.date.today())
+
+    w = policz_wskazniki(kod)
+    return render_template(
+        "panel.html",
+        wskazniki=w,
+        zestawienie=zestawienie_regionow(),
+        dzisiaj=datetime.date.today(),
+    )
 
 @panel_bp.get("/raporty/", defaults={"rok": ROK_DOMYSLNY})
 @panel_bp.get("/raporty/<int(min=2020, max=2030):rok>")
+@login_required
 def raport(rok):
     raporty = raporty_roku(rok)
     return render_template("report.html", rok=rok, zapisane=raporty)
 
 @panel_bp.route("/raporty/nowy", methods=["GET", "POST"])
+@rola_wymagana("analityk", "kierownik")
 def nowy_raport():
-    sciezka = current_app.config["SCIEZKA_DANYCH"]
-    istniejace = {(r["rok"], r["region"]) for r in wykaz_raportow()}
+    istniejace = {(r.rok, r.region) for r in wykaz_raportow()}
     formularz = RaportForm(istniejace=istniejace)
-    formularz.region.choices = [(r, r) for r in dostepne_regiony(sciezka)]
+    formularz.region.choices = [(r, r) for r in dostepne_regiony()]
 
     if formularz.validate_on_submit():
-        zapisz_raport(
+        if zapisz_raport(
             formularz.rok.data,
             formularz.region.data,
             formularz.uwagi.data or "",
-        )
-        flash(f"Raport za rok {formularz.rok.data} zapisany", "success")
-        return redirect(url_for("panel.raport", rok=formularz.rok.data), 303)
+            formularz.szczegoly.data,
+            autor_id=current_user.id,
+        ):
+            flash(f"Raport za rok {formularz.rok.data} zapisany", "success")
+            return redirect(url_for("panel.raport", rok=formularz.rok.data), 303)
+        formularz.rok.errors.append("Raport za ten rok i region już istnieje")
 
     status = 422 if formularz.errors else 200
     return render_template("new_report.html", formularz=formularz), status
+
+
+@panel_bp.get("/raporty/<int:id_raportu>/szczegoly")
+@login_required
+def szczegoly_raportu(id_raportu):
+    raport = raport_dostepny(id_raportu, current_user)
+    if raport is None:
+        abort(404)
+    return render_template("report_details.html", raport=raport)
 
 @panel_bp.route("/stary-panel")
 def stary_panel():
     return redirect(url_for("panel.kpi"), 301)
 
 @panel_bp.route("/wczytaj", methods=["GET", "POST"])
+@rola_wymagana("kierownik")
 def wczytaj():
     formularz = ZbiorForm()
     if formularz.validate_on_submit():

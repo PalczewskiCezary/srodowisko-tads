@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from wtforms import IntegerField, SelectField, ValidationError, BooleanField, SubmitField, TextAreaField
+from wtforms import IntegerField, SelectField, ValidationError, BooleanField, SubmitField, TextAreaField, PasswordField, StringField
 from wtforms.validators import NumberRange, Optional, InputRequired, Length
 from flask_wtf.file import FileAllowed, FileField, FileRequired
 
@@ -60,3 +60,9 @@ class ZbiorForm(FormularzBazowy):
         ],
     )
     wczytaj = SubmitField("Wczytaj zbiór")
+
+class LogowanieForm(FormularzBazowy):
+    login = StringField("Login", validators=[InputRequired(message="Pole jest wymagane")])
+    haslo = PasswordField("Hasło", validators=[InputRequired(message="Pole jest wymagane")])
+    zapamietaj = BooleanField("Zapamiętaj mnie")
+    zaloguj = SubmitField("Zaloguj")

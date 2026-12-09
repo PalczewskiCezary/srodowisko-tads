@@ -1,5 +1,6 @@
 import csv
-lista_RAPORTY = []
+import io
+_RAPORTY = []
 def wczytaj_zamowienia(sciezka):
     dane = []
     with open(sciezka, encoding="utf-8", newline="") as plik:
@@ -17,32 +18,49 @@ def dostepne_regiony(sciezka):
     regiony = {wiersz["region"] for wiersz in dane}
     return sorted(list(regiony))
 
-def policz_wskazniki(sciezka, region=None):
-    dane = wczytaj_zamowienia(sciezka) 
-    if region is not None:
-        dane = [wiersz for wiersz in dane if wiersz["region"] == region]    
-    liczba_zamowien = len(dane)
-    przychod = sum(wiersz["przychod"] for wiersz in dane)
-    koszt = sum(wiersz["koszt"] for wiersz in dane)
-    if przychod == 0:
-        marza = 0.0
-    else:
-        marza = round((przychod - koszt) / przychod, 4)     
+def policz_wskazniki(sciezka, region=None, rok=None):
+    with open(sciezka, encoding="utf-8-sig", newline="") as plik:
+        zamowienia = list(csv.DictReader(plik))
+
+    if region:
+        zamowienia = [z for z in zamowienia if z["region"] == region]
+    if rok is not None:
+        zamowienia = [z for z in zamowienia if z["data"].startswith(str(rok))]
+
+    przychod = sum(float(z["przychod"]) for z in zamowienia)
+    koszt = sum(float(z["koszt"]) for z in zamowienia)
+    marza = (przychod - koszt) / przychod if przychod else 0.0
+
     return {
-        "region": region,
-        "liczba_zamowien": liczba_zamowien,
+        "region": region or "wszystkie",
         "przychod": przychod,
         "koszt": koszt,
-        "marza": marza
+        "marza": marza,
+        "liczba_zamowien": len(zamowienia),
     }
 
-def zapisz_raport(rok, region):
-    lista_RAPORTY.append({"rok": rok, "region": region})
+def zapisz_raport(rok, region, uwagi=""):
+    _RAPORTY.append({"rok": int(rok), "region": region, "uwagi": uwagi})
+
+
+def wykaz_raportow():
+    return list(_RAPORTY)
+
 
 def raporty_roku(rok):
-    return [r for r in lista_RAPORTY if r["rok"] == rok]
+    return [r for r in _RAPORTY if r["rok"] == int(rok)]
 
 def zestawienie_regionow(sciezka):
     regiony = dostepne_regiony(sciezka)
     wyniki = [policz_wskazniki(sciezka, r) for r in sorted(regiony)]
     return wyniki
+
+def wczytaj_zbior(strumien):
+    tekst = strumien.read().decode("utf-8")
+    czytnik = csv.DictReader(io.StringIO(tekst))
+    kolumny = set(czytnik.fieldnames or [])
+    wymagane = {"data", "region", "przychod", "koszt"}
+    brakujace = sorted(wymagane - kolumny)
+    if brakujace:
+        raise ValueError(f"brak kolumn: {', '.join(brakujace)}")
+    return sum(1 for _ in czytnik)

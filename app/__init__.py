@@ -2,12 +2,14 @@ import logging
 import time
 from datetime import date
 from flask import Flask, g
-
+from flask_wtf.csrf import CSRFProtect
 from app.converters import RegionConverter
 from .config import KONFIGURACJE
 from .errors import zarejestruj_obsluge_bledow
 from .services import dostepne_regiony
 from .filters import zarejestruj_filtry
+
+csrf = CSRFProtect()
 
 def create_app(nazwa_konfiguracji="rozwojowa"):
     app = Flask(__name__)
@@ -32,6 +34,8 @@ def create_app(nazwa_konfiguracji="rozwojowa"):
         czas = time.perf_counter() - g.start
         response.headers["X-Czas-Ms"] = f"{czas*1000:.2f}" 
         return response
+    
+    csrf.init_app(app)
 
     from .routes_api import api_bp
     from .routes_panel import panel_bp
